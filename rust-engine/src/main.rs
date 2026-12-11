@@ -1,4 +1,5 @@
 mod canonical_aa;
+mod canonical_ccd;
 mod cuda_api;
 mod engine;
 mod featurizer;
@@ -26,12 +27,14 @@ Usage:
   1) Direct raw PDB + SDF + A3M scoring:
      boltz2-affinity score --receptor <rec.pdb> --ligand <lig.sdf> [--msa <[CHAIN:]aln.a3m[.gz]> ...]
                            [--case-id <name>] [--max-msa-seqs 8192] [--seed 20261201]
+                           [--no-augment] [--ignore-hetatm]
                            [--weights <bundle.kaff|.kaff2>] [--repeats N] [--warmup]
                            [--output <result.json>] [--dump-featurized <dir>]
 
   2) Multi-pair batch scoring in one warm GPU session:
      boltz2-affinity score-batch <batch_manifest.json> [--weights <bundle.kaff|.kaff2>]
-                                 [--max-msa-seqs 8192] [--seed 20261201] [--warmup]
+                                 [--max-msa-seqs 8192] [--seed 20261201]
+                                 [--no-augment] [--ignore-hetatm] [--warmup]
                                  [--output-jsonl <results.jsonl>]
 
   3) Legacy pre-dumped tensor directory scoring:
@@ -163,6 +166,8 @@ fn run_batch(args: &[String]) -> Result<(), String> {
                     .parse()
                     .map_err(|_| "invalid --seed")?;
             }
+            "--no-augment" => fcfg.no_augment = true,
+            "--ignore-hetatm" => fcfg.ignore_hetatm = true,
             "--warmup" => warmup = true,
             flag if flag.starts_with('-') => return Err(format!("unknown flag {flag}")),
             path => {
@@ -336,6 +341,8 @@ fn run() -> Result<(), String> {
                     .parse()
                     .map_err(|_| "invalid --seed")?;
             }
+            "--no-augment" => fcfg.no_augment = true,
+            "--ignore-hetatm" => fcfg.ignore_hetatm = true,
             "--repeats" => {
                 i += 1;
                 repeats = args

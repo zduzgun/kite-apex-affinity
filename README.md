@@ -32,7 +32,7 @@ In PowerShell, the corresponding command is:
 .\rust-engine\target\release\boltz2-affinity-rs.exe score --receptor receptor.pdb --ligand apex-top1.sdf --msa alignment.a3m --weights .\weights\boltz2_aff_bf16_plane.kaff2 --seed 20261201 --case-id example --output score.json
 ```
 
-- Supply a protein receptor PDB and one docked ligand in V2000 or V3000 SDF. The parser uses the first record in a multi-record SDF. Phase 3 handles standard amino acids and common protonation aliases. It omits unsupported modified-residue coordinates and skips nonpolymer receptor cofactors and ions.
+- Supply a protein receptor PDB and one docked ligand in V2000 or V3000 SDF. The parser uses the first record in a multi-record SDF. The native scorer handles standard amino acids and common protonation aliases. It normalizes selenomethionine (`MSE`) to `MET` and maps `SE` to `SD` while preserving coordinates. Unsupported modified-residue coordinates may be omitted.
 - Use a matching A3M or A3M.gz alignment for each protein chain that should contribute to the score. An optional chain prefix filters by PDB chain ID. For example, pass `--msa A:./chain-a.a3m`. A one-letter prefix followed by an absolute slash path is interpreted as a drive. When alignments are supplied, a chain without a match of at least 80% sequence identity is omitted. With no alignment, the engine builds a query-only MSA from the PDB sequence. The raw validation used supplied MSAs. The default depth limit is 8,192.
 - The JSON contains the case ID, device, input dimensions, two regression heads, their mean `affinity_pred_value`, its negative `ranking_score`, two binder probabilities, their mean, timings and VRAM measurements. Single-case `score` uses `warm_total_s`, while batch output uses `warm_gpu_s`.
 - Higher `ranking_score` ranks stronger. The underlying Boltz-2 regression predicts log₁₀(IC₅₀ in µM). The SP_Bench comparison uses ordering against experimental pKi and pKd within each assay. Binder probability describes a separate model output.
@@ -52,18 +52,25 @@ For multiple poses, use a manifest such as the following and invoke `score-batch
 
 The scorer also accepts a prepared tensor directory as the positional argument to `score`. For local packaging, use `pack-self <base_binary> <weights> <output_binary>` and set executable permission on Linux. The packed binary reads its embedded weights by default. Store it under the ignored `dist/` directory.
 
+## Cofactors and coordinate augmentation
+
+With raw inputs, both `score` and `score-batch` include supported non-water receptor ions and cofactors by default. The embedded wwPDB CCD table covers 66 components. These enter the model as nonpolymer receptor context with `affinity_mask = false`; the query ligand is the affinity-scored component. Use `--ignore-hetatm` to omit receptor cofactors and ions for comparisons with the earlier protein-only workflow. MSE normalization still applies. Zinc was checked on P007269 (3ML5) and P008655 (1AZM). Other supported components remain outside those GPU spot checks.
+
+**Experimental ablation:** `--no-augment` fixes the reference conformer and disables random rotation and translation in the raw-input featurizer. This produced identical scores across three seeds in the P000422 spot check. The Boltz-2 AtomEncoder uses per-residue `center_random_augmentation` in training and standard inference. Removing it changes the score distribution. On P000422, the BF16 affinity mean shifted from −1.1600 to +0.6217 and the mean binder probability fell from 0.8482 to 0.5313. Keep standard augmentation and `--seed 20261201` for ordinary scoring and benchmark comparisons.
+
 ## Verification and evidence
 
-Run the locked build and help command above after a source change. For GPU smoke testing, run the raw-input command with the project's P000422 receptor, Apex Top1 SDF and matching A3M. Read the two finite regression heads, check `ranking_score = -(head1 + head2) / 2` within floating-point tolerance and compare against the expected values below. Verify the input and weight digests before comparing scores.
+Run `cargo test --locked --manifest-path rust-engine/Cargo.toml` and the locked build after a source change. The featurizer tests cover MSE normalization, zinc and magnesium handling, and reference-position seed independence in ablation mode. For GPU smoke testing, run the raw-input command with the project's P000422 receptor, Apex Top1 SDF and matching A3M. Read the two finite regression heads, check `ranking_score = -(head1 + head2) / 2` within floating-point tolerance and compare against the expected values below. Verify the input and weight digests before comparing scores.
 
 | Evidence | Backend and scope |
 | --- | --- |
 | Source import smoke test | Native Phase 3 on RTX 4070 Laptop with P000422 raw files and seed 20261201. Windows BF16-Plane affinity mean −1.15998638. Windows and WSL2 Q8_G32 affinity mean −1.16097605, with both heads matching across the two platforms. The input has 204 tokens and 1,344 MSA rows. |
+| CCD and augmentation patch | P000422 and P010206 matched the Phase 3 default scores in BF16 and Q8. P000422 matched after MET-to-MSE input substitution. Zinc inclusion and omission were checked in two protein–ligand pairs. The ablation is reported separately. |
 | Raw-input validation | Phase 3, 40 ligand–series pairs (20 Ki and 20 Kd), 39 ligands, 24 series and 23 PDB structures. All 40 matched reference MSA and token dimensions. Same-orientation Q8 versus BF16 median absolute difference 0.0165, maximum 0.0511. Native BF16 versus PyTorch FP32 with different augmentation orientations had median absolute difference 0.0640 and maximum 0.2684, with 35/40 within 0.20. |
 | 406-pair local validation | Archived Phase 2 BF16-Fast on RTX 4070 with prepared tensor folders. This is an earlier build using a repacked BF16 bundle. Q8_G32 has a separate four-pair prepared-input audit and the 40-pair raw-input validation listed above. |
 | MN5 reference validation | [Apex Affinity reference edition](https://github.com/zduzgun/kite-apex/tree/509c6b902a8c8c5c42aa500f107da43d8c5aeb4a/editions/affinity) using Boltzina/PyTorch on H100, with 406/406 fixed-pose cases. This same backend was used for the 52-series and 711-series SP_Bench campaigns, with separate Ki and Kd comparisons. |
 
-The raw Phase 3 and reference paths use different augmentation generators, so an exact score comparison requires matching the transformed coordinates. Phase 3 validation covers the tested protein–ligand inputs. Modified residues, unusual chemistries and broader cross-device reproducibility still require coverage. Phase 4 adds experimental KITE2 pose generation in a separate development tree. Its acceptance evidence covers two docking pilot cases.
+The raw Phase 3 and reference paths use different augmentation generators, so an exact score comparison requires matching the transformed coordinates. Phase 3 validation covers the tested protein–ligand inputs. The CCD update adds the zinc and MSE spot checks above. Wider modified-residue, cofactor and device coverage remains open. Phase 4 adds experimental KITE2 pose generation in a separate development tree. Its acceptance evidence covers two docking pilot cases.
 
 ## Attribution and data
 

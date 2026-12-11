@@ -31,6 +31,28 @@
       "table": "rust-engine/src/canonical_aa.rs",
       "source": "Boltz chemical component cache, derived from wwPDB CCD",
       "export_script": "scripts/export_canonical_and_test_canon.py"
+    },
+    "followup_patches": [
+      {
+        "base_commit": "6151b50ade8d097daed69bf8b368894aeae4258f",
+        "authoring_workspace": "AGY apex-affinity-patch-draft",
+        "patch_name": "0001-feat-canonical-ccd-and-no-augment.patch",
+        "patch_sha256": "f06aad484d7d8aaccf7b09fd191681e68f2a66ce9e4ff8b6eae3b536060a521d",
+        "sha256_by_path": {
+          "rust-engine/src/canonical_aa.rs": "98fa207ffd1ed11af8049041f5bc66591c0b89dec9a4334b2391f1b25eddb618",
+          "rust-engine/src/canonical_ccd.rs": "2b2e2193851059fb3331f0d62f0236d634d75ccd4ea65a1538d2031f08857c7a",
+          "rust-engine/src/featurizer.rs": "e004b8a1c43874b2f6ba510815af7fbb056ccb61cfc43338dc15b0198f27dcd8",
+          "rust-engine/src/main.rs": "49fe3d06febfa8cc94a4fcd94a3a8d2ebbd47a725ee1215012a7e83a13ce1754"
+        }
+      }
+    ],
+    "canonical_ccd_source": {
+      "table": "rust-engine/src/canonical_ccd.rs",
+      "component_count": 66,
+      "source": "wwPDB Chemical Component Dictionary definitions (CC0 1.0) using Boltz-2 templates (MIT)",
+      "source_snapshot": "phase4/rust-engine/src/canonical_ccd.rs",
+      "export_script": "phase4/scripts/gen_canonical_ccd.py",
+      "export_script_sha256": "fea5e4b1205d96571343f4365ac130ab9c3d454872ca79fe9620d2697ce1e588"
     }
   },
   "weight_bundles": {

@@ -15,6 +15,7 @@
 //!      32-atom window padding, `center_random_augmentation`).
 
 use crate::canonical_aa::{CanonicalResidue, CANONICAL_RESIDUES};
+use crate::canonical_ccd::lookup_ccd;
 use crate::init_stage::CaseInputs;
 use crate::prng::DetRng;
 use flate2::read::GzDecoder;
@@ -48,6 +49,8 @@ pub struct FeaturizeConfig {
     pub max_atoms: usize,
     pub neighborhood_size: usize,
     pub seed: u64,
+    pub no_augment: bool,
+    pub ignore_hetatm: bool,
 }
 
 impl Default for FeaturizeConfig {
@@ -59,6 +62,8 @@ impl Default for FeaturizeConfig {
             max_atoms: 2048,
             neighborhood_size: 10,
             seed: 20261201,
+            no_augment: false,
+            ignore_hetatm: false,
         }
     }
 }
@@ -125,7 +130,8 @@ fn pdb_amino_acid_info(res_name: &str) -> Option<(u8, &str)> {
         "PTR" | "TYS" | "TYI" => Some((b'Y', res_name)),
         "SEP" | "SAC" | "SVA" => Some((b'S', res_name)),
         "TPO" => Some((b'T', res_name)),
-        "MSE" | "FME" | "MHO" => Some((b'M', res_name)),
+        "MSE" => Some((b'M', "MET")),
+        "FME" | "MHO" => Some((b'M', res_name)),
         "CSO" | "CME" | "CSD" | "OCS" | "CSS" | "SCY" | "CAF" | "CAS" => Some((b'C', res_name)),
         "KCX" | "MLY" | "M3L" | "ALY" | "LLP" => Some((b'K', res_name)),
         "HYP" => Some((b'P', res_name)),
@@ -380,6 +386,16 @@ struct PdbChainRaw {
     residues: Vec<PdbResidueRaw>,
 }
 
+struct PdbHetComponent {
+    res_name: String,
+    atoms: HashMap<String, [f32; 3]>,
+}
+
+struct ParsedPdb {
+    chains: Vec<PdbChainRaw>,
+    het_components: Vec<PdbHetComponent>,
+}
+
 fn is_pdb_hydrogen(atom_name_raw: &str, elem_col: &str) -> bool {
     let e = elem_col.trim();
     if !e.is_empty() {
@@ -397,7 +413,7 @@ fn is_pdb_hydrogen(atom_name_raw: &str, elem_col: &str) -> bool {
     false
 }
 
-fn parse_pdb_chains(pdb_path: &Path) -> Result<Vec<PdbChainRaw>, String> {
+fn parse_pdb_receptor(pdb_path: &Path) -> Result<ParsedPdb, String> {
     let text = fs::read_to_string(pdb_path)
         .map_err(|e| format!("read receptor PDB {}: {e}", pdb_path.display()))?;
 
@@ -442,7 +458,7 @@ fn parse_pdb_chains(pdb_path: &Path) -> Result<Vec<PdbChainRaw>, String> {
             continue;
         }
         let res_name = line[17..20].trim();
-        if matches!(res_name, "HOH" | "WAT" | "DOD" | "SOL") {
+        if matches!(res_name, "HOH" | "WAT" | "DOD" | "H2O" | "SOL") {
             continue;
         }
         let chain_str = {
@@ -504,27 +520,38 @@ fn parse_pdb_chains(pdb_path: &Path) -> Result<Vec<PdbChainRaw>, String> {
     }
 
     let mut out_chains = Vec::new();
+    let mut het_components = Vec::new();
     for ch in chains {
         let mut aa_res = Vec::new();
         for mut r in ch.residues {
-            let Some((letter1, norm_code3)) = pdb_amino_acid_info(&r.res_name) else {
-                continue;
-            };
-            if !r.atoms.iter().any(|a| a.name == "CA") {
-                continue;
-            }
             // Sort stably by occupancy ascending so higher-occupancy altloc overwrites lower
             r.atoms
                 .sort_by(|a, b| a.occ.total_cmp(&b.occ).then_with(|| a.order.cmp(&b.order)));
             let mut amap = HashMap::with_capacity(r.atoms.len());
             for a in r.atoms {
-                amap.insert(a.name, a.pos);
+                let aname = if r.res_name == "MSE" && a.name == "SE" {
+                    "SD".to_string()
+                } else {
+                    a.name
+                };
+                amap.insert(aname, a.pos);
             }
-            aa_res.push(PdbResidueRaw {
-                res_name_norm: norm_code3.to_string(),
-                letter1,
-                atoms: amap,
-            });
+            if let Some((letter1, norm_code3)) = pdb_amino_acid_info(&r.res_name) {
+                if amap.contains_key("CA") {
+                    aa_res.push(PdbResidueRaw {
+                        res_name_norm: norm_code3.to_string(),
+                        letter1,
+                        atoms: amap,
+                    });
+                    continue;
+                }
+            }
+            if lookup_ccd(&r.res_name).is_some() {
+                het_components.push(PdbHetComponent {
+                    res_name: r.res_name,
+                    atoms: amap,
+                });
+            }
         }
         if !aa_res.is_empty() {
             out_chains.push(PdbChainRaw {
@@ -536,7 +563,10 @@ fn parse_pdb_chains(pdb_path: &Path) -> Result<Vec<PdbChainRaw>, String> {
     if out_chains.is_empty() {
         return Err(format!("no amino-acid protein chains found in {}", pdb_path.display()));
     }
-    Ok(out_chains)
+    Ok(ParsedPdb {
+        chains: out_chains,
+        het_components,
+    })
 }
 
 /// Global affine-gap Needleman-Wunsch (Gotoh) matching Biopython
@@ -1441,7 +1471,8 @@ pub fn featurize_from_files(
     msa_specs: &[String],
     cfg: &FeaturizeConfig,
 ) -> Result<CaseInputs, String> {
-    let pdb_chains = parse_pdb_chains(receptor_pdb)?;
+    let parsed_pdb = parse_pdb_receptor(receptor_pdb)?;
+    let pdb_chains = &parsed_pdb.chains;
     let ligand = parse_ligand_sdf(ligand_sdf)?;
 
     let parsed_msas: Vec<ParsedMsa> = msa_specs
@@ -1550,6 +1581,7 @@ pub fn featurize_from_files(
     // Build global uncropped atom & token tables (Boltz2Tokenizer)
     let mut all_atoms: Vec<AtomEntry> = Vec::new();
     let mut all_tokens: Vec<TokenEntry> = Vec::new();
+    let mut all_token_bonds: Vec<(usize, usize, i64)> = Vec::new();
     let mut chain_msas: HashMap<i64, Vec<Vec<i64>>> = HashMap::new();
 
     for pc in &prot_chains {
@@ -1609,9 +1641,79 @@ pub fn featurize_from_files(
         }
     }
 
+    // Add supported non-water HETATM ions/cofactors via static canonical_ccd (affinity_mask = false)
+    let mut next_asym_id = prot_chains.len() as i64;
+    let mut next_entity_id = seq_to_entity.len() as i64;
+    let mut ccd_entity_ids: HashMap<String, i64> = HashMap::new();
+
+    if !cfg.ignore_hetatm {
+        for hc in &parsed_pdb.het_components {
+            let Some(tmpl) = lookup_ccd(&hc.res_name) else {
+                continue;
+            };
+            if !tmpl.atoms.iter().any(|a| hc.atoms.contains_key(a.name)) {
+                continue;
+            }
+            let ent_id = *ccd_entity_ids
+                .entry(tmpl.code.to_string())
+                .or_insert_with(|| {
+                    let id = next_entity_id;
+                    next_entity_id += 1;
+                    id
+                });
+            let sym_id = *entity_sym_counts.entry(ent_id).or_insert(0);
+            *entity_sym_counts.get_mut(&ent_id).unwrap() += 1;
+            let asym_id = next_asym_id;
+            next_asym_id += 1;
+            chain_msas.insert(asym_id, vec![vec![TOKEN_UNK_PROT as i64]]);
+
+            let tok_base = all_tokens.len();
+            for ca in tmpl.atoms {
+                let atom_idx = all_atoms.len();
+                let (coords, is_present) = if let Some(&pos) = hc.atoms.get(ca.name) {
+                    (pos, true)
+                } else {
+                    ([0.0, 0.0, 0.0], false)
+                };
+                all_atoms.push(AtomEntry {
+                    name: ca.name.to_string(),
+                    element: ca.atomic_num,
+                    charge: ca.charge,
+                    coords,
+                    confs: [ca.pos; 10],
+                    num_confs: 1,
+                    is_present,
+                });
+                let tok_idx = all_tokens.len();
+                all_tokens.push(TokenEntry {
+                    token_idx: tok_idx,
+                    atom_start: atom_idx,
+                    atom_num: 1,
+                    res_idx: 0,
+                    res_type: TOKEN_UNK_PROT,
+                    sym_id,
+                    asym_id,
+                    entity_id: ent_id,
+                    mol_type: MOL_NONPOLYMER,
+                    disto_atom: atom_idx,
+                    center_coords: coords,
+                    resolved_mask: is_present,
+                    affinity_mask: false,
+                });
+            }
+            for &(u, v, bt) in tmpl.bonds {
+                all_token_bonds.push((
+                    tok_base + u as usize,
+                    tok_base + v as usize,
+                    (bt as i64) + 1,
+                ));
+            }
+        }
+    }
+
     // Add affinity ligand chain (NONPOLYMER, 1 token per heavy atom, res_idx = 0)
-    let lig_asym_id = prot_chains.len() as i64;
-    let lig_entity_id = seq_to_entity.len() as i64;
+    let lig_asym_id = next_asym_id;
+    let lig_entity_id = next_entity_id;
     chain_msas.insert(lig_asym_id, vec![vec![TOKEN_UNK_PROT as i64]]);
 
     let lig_first_tok = all_tokens.len();
@@ -1645,7 +1747,6 @@ pub fn featurize_from_files(
     }
 
     // Token bonds (`bond.type + 1` per `tokenize_boltz2.py:369`)
-    let mut all_token_bonds: Vec<(usize, usize, i64)> = Vec::with_capacity(ligand.bonds.len());
     for lb in &ligand.bonds {
         all_token_bonds.push((
             lig_first_tok + lb.u,
@@ -1885,7 +1986,11 @@ pub fn featurize_from_files(
             let u = chain_res_to_uid.len() as i64;
             chain_res_to_uid.insert(cr_key, u);
             let n_confs = all_atoms[t.atom_start].num_confs;
-            let chosen = rng_conf.usize_below(n_confs);
+            let chosen = if cfg.no_augment {
+                0
+            } else {
+                rng_conf.usize_below(n_confs)
+            };
             uid_to_conf.insert(u, chosen);
             u
         };
@@ -1962,18 +2067,26 @@ pub fn featurize_from_files(
             let cx = (sx / (n_res as f64)) as f32;
             let cy = (sy / (n_res as f64)) as f32;
             let cz = (sz / (n_res as f64)) as f32;
-            let rot = rng_aug.random_so3_matrix();
-            let tx = rng_aug.standard_normal_f32();
-            let ty = rng_aug.standard_normal_f32();
-            let tz = rng_aug.standard_normal_f32();
-            for ai in idx_all {
-                let px = ref_pos[ai * 3] - cx;
-                let py = ref_pos[ai * 3 + 1] - cy;
-                let pz = ref_pos[ai * 3 + 2] - cz;
-                // torch.einsum("bmd,bds->bms", coords, R)
-                ref_pos[ai * 3] = px * rot[0][0] + py * rot[1][0] + pz * rot[2][0] + tx;
-                ref_pos[ai * 3 + 1] = px * rot[0][1] + py * rot[1][1] + pz * rot[2][1] + ty;
-                ref_pos[ai * 3 + 2] = px * rot[0][2] + py * rot[1][2] + pz * rot[2][2] + tz;
+            if cfg.no_augment {
+                for ai in idx_all {
+                    ref_pos[ai * 3] -= cx;
+                    ref_pos[ai * 3 + 1] -= cy;
+                    ref_pos[ai * 3 + 2] -= cz;
+                }
+            } else {
+                let rot = rng_aug.random_so3_matrix();
+                let tx = rng_aug.standard_normal_f32();
+                let ty = rng_aug.standard_normal_f32();
+                let tz = rng_aug.standard_normal_f32();
+                for ai in idx_all {
+                    let px = ref_pos[ai * 3] - cx;
+                    let py = ref_pos[ai * 3 + 1] - cy;
+                    let pz = ref_pos[ai * 3 + 2] - cz;
+                    // torch.einsum("bmd,bds->bms", coords, R)
+                    ref_pos[ai * 3] = px * rot[0][0] + py * rot[1][0] + pz * rot[2][0] + tx;
+                    ref_pos[ai * 3 + 1] = px * rot[0][1] + py * rot[1][1] + pz * rot[2][1] + ty;
+                    ref_pos[ai * 3 + 2] = px * rot[0][2] + py * rot[1][2] + pz * rot[2][2] + tz;
+                }
             }
         }
     }
@@ -2077,4 +2190,153 @@ pub fn featurize_from_files(
         msa_paired,
         msa_mask,
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::time::{SystemTime, UNIX_EPOCH};
+
+    fn write_temp_file(tag: &str, name: &str, content: &str) -> PathBuf {
+        let nanos = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .unwrap()
+            .as_nanos();
+        let dir = std::env::temp_dir().join(format!("boltz2_rs_test_{tag}_{nanos}"));
+        fs::create_dir_all(&dir).unwrap();
+        let path = dir.join(name);
+        fs::write(&path, content).unwrap();
+        path
+    }
+
+    const MIN_SDF: &str = "lig
+  test
+
+  2  1  0  0  0  0  0  0  0  0999 V2000
+    2.0000    0.0000    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0
+    3.5000    0.0000    0.0000 O   0  0  0  0  0  0  0  0  0  0  0  0
+  1  2  1  0  0  0  0
+M  END
+$$$$
+";
+
+    #[test]
+    fn test_mse_to_met_maps_se_to_sd() {
+        let pdb = "\
+ATOM      1  N   ALA A   1       0.000   0.000   0.000  1.00 10.00           N
+ATOM      2  CA  ALA A   1       1.458   0.000   0.000  1.00 10.00           C
+ATOM      3  C   ALA A   1       2.009   1.420   0.000  1.00 10.00           C
+ATOM      4  O   ALA A   1       1.251   2.390   0.000  1.00 10.00           O
+ATOM      5  CB  ALA A   1       1.986  -0.760  -1.210  1.00 10.00           C
+HETATM    6  N   MSE A   2       3.320   1.510   0.000  1.00 10.00           N
+HETATM    7  CA  MSE A   2       3.960   2.810   0.000  1.00 10.00           C
+HETATM    8  C   MSE A   2       5.460   2.710   0.000  1.00 10.00           C
+HETATM    9  O   MSE A   2       6.050   1.630   0.000  1.00 10.00           O
+HETATM   10  CB  MSE A   2       3.500   3.600   1.200  1.00 10.00           C
+HETATM   11  CG  MSE A   2       4.100   5.000   1.200  1.00 10.00           C
+HETATM   12 SE   MSE A   2       3.400   6.100   2.600  1.00 10.00          SE
+HETATM   13  CE  MSE A   2       4.500   7.600   2.600  1.00 10.00           C
+";
+        let pdb_p = write_temp_file("mse", "rec.pdb", pdb);
+        let sdf_p = write_temp_file("mse", "lig.sdf", MIN_SDF);
+        let cfg = FeaturizeConfig {
+            no_augment: true,
+            ..Default::default()
+        };
+        let ci = featurize_from_files(&pdb_p, &sdf_p, &[], &cfg).unwrap();
+        // Token 0 = ALA (5 atoms), Token 1 = MET (8 atoms, SD at offset 5+6=11)
+        assert_eq!(ci.n_tokens, 4); // ALA + MET + 2 ligand atoms
+        // Verify MSE->MET SD atom (local idx 6) has non-zero relative position from ALA CA
+        let sd_idx = 5 + 6;
+        let ca0_idx = 1;
+        let dx = ci.coords[sd_idx * 3] - ci.coords[ca0_idx * 3];
+        let dy = ci.coords[sd_idx * 3 + 1] - ci.coords[ca0_idx * 3 + 1];
+        let dz = ci.coords[sd_idx * 3 + 2] - ci.coords[ca0_idx * 3 + 2];
+        assert!((dx - (3.4 - 1.458)).abs() < 1e-3);
+        assert!((dy - 6.1).abs() < 1e-3);
+        assert!((dz - 2.6).abs() < 1e-3);
+        let _ = fs::remove_dir_all(pdb_p.parent().unwrap());
+        let _ = fs::remove_dir_all(sdf_p.parent().unwrap());
+    }
+
+    #[test]
+    fn test_ccd_cofactor_zn_and_ignore_hetatm() {
+        let pdb = "\
+ATOM      1  N   ALA A   1       0.000   0.000   0.000  1.00 10.00           N
+ATOM      2  CA  ALA A   1       1.458   0.000   0.000  1.00 10.00           C
+ATOM      3  C   ALA A   1       2.009   1.420   0.000  1.00 10.00           C
+ATOM      4  O   ALA A   1       1.251   2.390   0.000  1.00 10.00           O
+ATOM      5  CB  ALA A   1       1.986  -0.760  -1.210  1.00 10.00           C
+HETATM    6 ZN    ZN A 601       2.500   0.500   0.500  1.00 10.00          ZN
+HETATM    7 ZN    ZN A 602       3.500   0.500   0.500  1.00 10.00          ZN
+HETATM    8 MG    MG A 603       4.500   0.500   0.500  1.00 10.00          MG
+";
+        let pdb_p = write_temp_file("ccd", "rec.pdb", pdb);
+        let sdf_p = write_temp_file("ccd", "lig.sdf", MIN_SDF);
+
+        let ci = featurize_from_files(&pdb_p, &sdf_p, &[], &FeaturizeConfig::default()).unwrap();
+        // 1 prot + 3 ions + 2 ligand = 6 tokens
+        assert_eq!(ci.n_tokens, 6);
+        assert_eq!(ci.mol_type, vec![0, 3, 3, 3, 3, 3]);
+        assert_eq!(ci.affinity_token_mask, vec![0.0, 0.0, 0.0, 0.0, 1.0, 1.0]);
+        // Two ZN share entity_id=1 with sym_id 0, 1; MG gets entity_id=2, sym_id=0; LIG gets entity_id=3
+        assert_eq!(ci.entity_id, vec![0, 1, 1, 2, 3, 3]);
+        assert_eq!(ci.sym_id, vec![0, 0, 1, 0, 0, 0]);
+        assert_eq!(ci.asym_id, vec![0, 1, 2, 3, 4, 4]);
+
+        let ci_ign = featurize_from_files(
+            &pdb_p,
+            &sdf_p,
+            &[],
+            &FeaturizeConfig {
+                ignore_hetatm: true,
+                ..Default::default()
+            },
+        )
+        .unwrap();
+        assert_eq!(ci_ign.n_tokens, 3); // 1 prot + 2 ligand
+        assert_eq!(ci_ign.affinity_token_mask, vec![0.0, 1.0, 1.0]);
+
+        let _ = fs::remove_dir_all(pdb_p.parent().unwrap());
+        let _ = fs::remove_dir_all(sdf_p.parent().unwrap());
+    }
+
+    #[test]
+    fn test_no_augment_seed_independence() {
+        let pdb = "\
+ATOM      1  N   ALA A   1       0.000   0.000   0.000  1.00 10.00           N
+ATOM      2  CA  ALA A   1       1.458   0.000   0.000  1.00 10.00           C
+ATOM      3  C   ALA A   1       2.009   1.420   0.000  1.00 10.00           C
+ATOM      4  O   ALA A   1       1.251   2.390   0.000  1.00 10.00           O
+ATOM      5  CB  ALA A   1       1.986  -0.760  -1.210  1.00 10.00           C
+";
+        let pdb_p = write_temp_file("noaug", "rec.pdb", pdb);
+        let sdf_p = write_temp_file("noaug", "lig.sdf", MIN_SDF);
+        let a = featurize_from_files(
+            &pdb_p,
+            &sdf_p,
+            &[],
+            &FeaturizeConfig {
+                seed: 1,
+                no_augment: true,
+                ..Default::default()
+            },
+        )
+        .unwrap();
+        let b = featurize_from_files(
+            &pdb_p,
+            &sdf_p,
+            &[],
+            &FeaturizeConfig {
+                seed: 999999,
+                no_augment: true,
+                ..Default::default()
+            },
+        )
+        .unwrap();
+        assert_eq!(a.ref_pos, b.ref_pos);
+        assert_eq!(a.coords, b.coords);
+        let _ = fs::remove_dir_all(pdb_p.parent().unwrap());
+        let _ = fs::remove_dir_all(sdf_p.parent().unwrap());
+    }
 }
