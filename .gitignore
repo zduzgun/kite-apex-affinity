@@ -1,0 +1,13 @@
+/rust-engine/target*/
+/dist/
+/weights/
+/local/
+*.kaff
+*.kaff2
+*.ckpt
+*.safetensors
+*.exe
+*.dll
+*.so
+__pycache__/
+.env

@@ -1,0 +1,69 @@
+{
+  "native_snapshot": {
+    "name": "AGY Phase 3",
+    "source_directory": "boltz2-pure-rust-20261210",
+    "sha256_by_path": {
+      "rust-engine/Cargo.toml": "38e8970e20cf8ae8d52b5181357f2725e9b9d84f1b8e86766971372322b125a4",
+      "rust-engine/Cargo.lock": "34586c489b86779d18812e3283e2d049b95491aa7bf4daf02d6abc2f74ae505b",
+      "rust-engine/src/main.rs": "30f8b90f2ee8b732aa64423b80631191901c6026adc360a0fdf3b5fb45b14798",
+      "rust-engine/src/engine.rs": "50aba766a2fbc08d318b8fa5f5cfaa0513ffb089d1b28a49dcd473b255d1af76",
+      "rust-engine/src/featurizer.rs": "0c4c81ec59167d63dbe651ebfccbf4868adbd5ccae6fc27ad32f50318e2e52ec",
+      "rust-engine/src/init_stage.rs": "fb32bf32ddc923115ceb61c5c86949ce1769bfd28ba2ed1712778bd9e23a70ab",
+      "rust-engine/src/canonical_aa.rs": "d1dfbfceb7e23a595854444fae05a8e3d75eedd587c656b6a77c09d8bd00096d",
+      "rust-engine/src/prng.rs": "a9314e230ff5cd1539c3796292c9f6593c63d23bb37fb138926737fd73d42bf9",
+      "rust-engine/src/kaff.rs": "17076537923ca1ae1c4bbed9d253e8bbddcb7d3c473eaf7bf2080252178bd0cc",
+      "rust-engine/src/cuda_api.rs": "65e64ada36d2191381a62dda24c17dd90b86882d2fec5a5401514c04c0dc15be",
+      "cuda/kernels.cu": "0409ee3581244f7cedda8276ac12cf351afd395b5eaefda1b7f8b64cdcd1a49c",
+      "cuda/kernels.ptx": "0d6ffbe7ae47323a1da5d5b5dd2a768b7e0d9b59f4654675eb6b376f12173311"
+    },
+    "checkout_edits": {
+      "rust-engine/src/cuda_api.rs": {
+        "change": "Remove the developer-specific WSL cuBLAS fallback. Use the existing configurable runtime lookup.",
+        "sha256": "f81e8cbe0d9e8d65b878723a93af2ddffd690996ec5775e2e1efdc6c49410a3c"
+      }
+    },
+    "ptx": {
+      "cuda_compiler": "12.8.93",
+      "isa": "8.7",
+      "target": "sm_80"
+    },
+    "canonical_residue_source": {
+      "table": "rust-engine/src/canonical_aa.rs",
+      "source": "Boltz chemical component cache, derived from wwPDB CCD",
+      "export_script": "scripts/export_canonical_and_test_canon.py"
+    }
+  },
+  "weight_bundles": {
+    "boltz2_aff_bf16_plane.kaff2": {
+      "bytes": 290842678,
+      "sha256": "b5309b5c43ecee499da253351185defca612bb86f7c5de4fc0f4dac71368e360"
+    },
+    "boltz2_aff_q8_g32.kaff": {
+      "bytes": 236753042,
+      "sha256": "71719722435e6de715ba46436d4b5ca37bcfcecf7ca7c0960ca4e30da9392538"
+    }
+  },
+  "reference_edition": {
+    "commit": "509c6b902a8c8c5c42aa500f107da43d8c5aeb4a",
+    "backend": "Boltzina/PyTorch",
+    "boltzina_commit": "227f2e534a23c8bdecf50f5f37af6d81069e84ec",
+    "boltz_version": "2.2.1"
+  },
+  "weight_source": {
+    "checkpoint_name": "boltz2_aff.ckpt",
+    "upstream_license": "MIT",
+    "location": "boltz2-pure-rust-20261210/phase1/",
+    "conversion_scripts": [
+      "scripts/phase1_quant_and_fixtures.py",
+      "scripts/phase1_bf_planes.py"
+    ],
+    "local_upstream_checkpoint_sha256": "dcc5cd3722b1c9eaa34267e4ae32f55cbbf1963f4c19319381ccfa30fdd2ca9e",
+    "upstream_release": "Boltz v2.2.1"
+  },
+  "archived_phase2_weight": {
+    "name": "boltz2_aff_bf16_fast.kaff2",
+    "bytes": 290829846,
+    "sha256": "f8d7927ed0289ece925853d3f5a47bd3f169039477a4ea6595c39ebd803e8d19",
+    "purpose": "Historical 406-pair prepared-tensor benchmark reference"
+  }
+}

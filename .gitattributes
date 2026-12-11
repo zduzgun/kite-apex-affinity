@@ -1,0 +1,2 @@
+* text=auto eol=lf
+cuda/kernels.ptx whitespace=-blank-at-eof
