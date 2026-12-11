@@ -103,7 +103,7 @@ fn prot_letter_to_token_id(c: char) -> Result<i64, String> {
 /// normalize to their canonical 3-letter name; chemically modified residues (PTR, SEP, TPO, MSE, etc.)
 /// keep their PDB residue name during atom lookup while participating in sequence alignment via their parent 1-letter code,
 /// matching `gemmi.find_tabulated_residue` in `prepare.py`.
-fn pdb_amino_acid_info(res_name: &str) -> Option<(u8, &str)> {
+fn pdb_amino_acid_info(res_name: &str, ignore_hetatm: bool) -> Option<(u8, &str)> {
     match res_name {
         "ALA" => Some((b'A', "ALA")),
         "ARG" => Some((b'R', "ARG")),
@@ -126,11 +126,15 @@ fn pdb_amino_acid_info(res_name: &str) -> Option<(u8, &str)> {
         "TYR" => Some((b'Y', "TYR")),
         "VAL" => Some((b'V', "VAL")),
         "UNK" => Some((b'X', "UNK")),
-        // Common PDB modified amino acids (participate in sequence alignment; keep distinct res_name)
+        // Common PDB modified amino acids:
+        // MSE -> MET (SE -> SD), YCM -> CYS, NEP -> HIS retain parent heavy-atom coordinates
+        // by default, and fall back to unresolved alignment placeholders under --ignore-hetatm.
         "PTR" | "TYS" | "TYI" => Some((b'Y', res_name)),
         "SEP" | "SAC" | "SVA" => Some((b'S', res_name)),
         "TPO" => Some((b'T', res_name)),
-        "MSE" => Some((b'M', "MET")),
+        "MSE" => Some((b'M', if ignore_hetatm { "MSE" } else { "MET" })),
+        "YCM" => Some((b'C', if ignore_hetatm { "YCM" } else { "CYS" })),
+        "NEP" => Some((b'H', if ignore_hetatm { "NEP" } else { "HIS" })),
         "FME" | "MHO" => Some((b'M', res_name)),
         "CSO" | "CME" | "CSD" | "OCS" | "CSS" | "SCY" | "CAF" | "CAS" => Some((b'C', res_name)),
         "KCX" | "MLY" | "M3L" | "ALY" | "LLP" => Some((b'K', res_name)),
@@ -413,7 +417,7 @@ fn is_pdb_hydrogen(atom_name_raw: &str, elem_col: &str) -> bool {
     false
 }
 
-fn parse_pdb_receptor(pdb_path: &Path) -> Result<ParsedPdb, String> {
+fn parse_pdb_receptor(pdb_path: &Path, ignore_hetatm: bool) -> Result<ParsedPdb, String> {
     let text = fs::read_to_string(pdb_path)
         .map_err(|e| format!("read receptor PDB {}: {e}", pdb_path.display()))?;
 
@@ -529,14 +533,14 @@ fn parse_pdb_receptor(pdb_path: &Path) -> Result<ParsedPdb, String> {
                 .sort_by(|a, b| a.occ.total_cmp(&b.occ).then_with(|| a.order.cmp(&b.order)));
             let mut amap = HashMap::with_capacity(r.atoms.len());
             for a in r.atoms {
-                let aname = if r.res_name == "MSE" && a.name == "SE" {
+                let aname = if !ignore_hetatm && r.res_name == "MSE" && a.name == "SE" {
                     "SD".to_string()
                 } else {
                     a.name
                 };
                 amap.insert(aname, a.pos);
             }
-            if let Some((letter1, norm_code3)) = pdb_amino_acid_info(&r.res_name) {
+            if let Some((letter1, norm_code3)) = pdb_amino_acid_info(&r.res_name, ignore_hetatm) {
                 if amap.contains_key("CA") {
                     aa_res.push(PdbResidueRaw {
                         res_name_norm: norm_code3.to_string(),
@@ -1471,7 +1475,7 @@ pub fn featurize_from_files(
     msa_specs: &[String],
     cfg: &FeaturizeConfig,
 ) -> Result<CaseInputs, String> {
-    let parsed_pdb = parse_pdb_receptor(receptor_pdb)?;
+    let parsed_pdb = parse_pdb_receptor(receptor_pdb, cfg.ignore_hetatm)?;
     let pdb_chains = &parsed_pdb.chains;
     let ligand = parse_ligand_sdf(ligand_sdf)?;
 
@@ -2336,6 +2340,70 @@ ATOM      5  CB  ALA A   1       1.986  -0.760  -1.210  1.00 10.00           C
         .unwrap();
         assert_eq!(a.ref_pos, b.ref_pos);
         assert_eq!(a.coords, b.coords);
+        let _ = fs::remove_dir_all(pdb_p.parent().unwrap());
+        let _ = fs::remove_dir_all(sdf_p.parent().unwrap());
+    }
+
+    #[test]
+    fn test_modified_aa_ycm_nep_and_mse_ablation() {
+        let pdb = "\
+ATOM      1  N   ALA A   1       0.000   0.000   0.000  1.00 10.00           N
+ATOM      2  CA  ALA A   1       1.458   0.000   0.000  1.00 10.00           C
+ATOM      3  C   ALA A   1       2.009   1.420   0.000  1.00 10.00           C
+ATOM      4  O   ALA A   1       1.251   2.390   0.000  1.00 10.00           O
+ATOM      5  CB  ALA A   1       1.986  -0.760  -1.210  1.00 10.00           C
+HETATM    6  N   YCM A   2       3.300   1.550   0.000  1.00 10.00           N
+HETATM    7  CA  YCM A   2       3.950   2.850   0.000  1.00 10.00           C
+HETATM    8  C   YCM A   2       5.460   2.710   0.000  1.00 10.00           C
+HETATM    9  O   YCM A   2       6.010   1.610   0.000  1.00 10.00           O
+HETATM   10  CB  YCM A   2       3.510   3.640   1.230  1.00 10.00           C
+HETATM   11  SG  YCM A   2       4.120   5.330   1.250  1.00 10.00           S
+HETATM   12  CD  YCM A   2       5.910   5.200   1.250  1.00 10.00           C
+HETATM   13  N   NEP A   3       6.120   3.870   0.000  1.00 10.00           N
+HETATM   14  CA  NEP A   3       7.570   3.930   0.000  1.00 10.00           C
+HETATM   15  C   NEP A   3       8.110   5.350   0.000  1.00 10.00           C
+HETATM   16  O   NEP A   3       7.360   6.320   0.000  1.00 10.00           O
+HETATM   17  CB  NEP A   3       8.100   3.180  -1.220  1.00 10.00           C
+HETATM   18  CG  NEP A   3       9.590   3.150  -1.280  1.00 10.00           C
+HETATM   19  ND1 NEP A   3      10.350   4.290  -1.280  1.00 10.00           N
+HETATM   20  CD2 NEP A   3      10.440   2.100  -1.340  1.00 10.00           C
+HETATM   21  CE1 NEP A   3      11.620   3.930  -1.330  1.00 10.00           C
+HETATM   22  NE2 NEP A   3      11.710   2.620  -1.370  1.00 10.00           N
+HETATM   23  P   NEP A   3       9.800   5.850  -1.250  1.00 10.00           P
+";
+        let pdb_p = write_temp_file("ycm_nep", "rec.pdb", pdb);
+        let sdf_p = write_temp_file("ycm_nep", "lig.sdf", MIN_SDF);
+        let holo = featurize_from_files(&pdb_p, &sdf_p, &[], &FeaturizeConfig::default()).unwrap();
+        // Default mode resolves ALA (1) + YCM->CYS (1) + NEP->HIS (1) + LIG (2) = 5 tokens
+        assert_eq!(holo.n_tokens, 5);
+        assert_eq!(holo.mol_type, vec![0, 0, 0, 3, 3]);
+
+        let ign = featurize_from_files(
+            &pdb_p,
+            &sdf_p,
+            &[],
+            &FeaturizeConfig {
+                ignore_hetatm: true,
+                ..Default::default()
+            },
+        )
+        .unwrap();
+        // --ignore-hetatm keeps YCM/NEP aligned in sequence (matching gemmi/Boltzina)
+        // while leaving their HETATM coordinates unresolved (all collapsed to [0,0,0] before centering).
+        assert_eq!(ign.n_tokens, 5);
+        assert_eq!(ign.mol_type, vec![0, 0, 0, 3, 3]);
+        let dist = |c: &[f32], i: usize, j: usize| -> f32 {
+            let dx = c[i * 3] - c[j * 3];
+            let dy = c[i * 3 + 1] - c[j * 3 + 1];
+            let dz = c[i * 3 + 2] - c[j * 3 + 2];
+            (dx * dx + dy * dy + dz * dz).sqrt()
+        };
+        // ALA takes atoms 0..5, YCM->CYS takes 5..11 (5=N, 10=SG), NEP->HIS takes 11..21 (11=N, 20=NE2)
+        assert!(dist(&holo.coords, 5, 10) > 3.5);
+        assert!(dist(&holo.coords, 11, 20) > 5.0);
+        assert!(dist(&ign.coords, 5, 10) < 1e-6);
+        assert!(dist(&ign.coords, 11, 20) < 1e-6);
+
         let _ = fs::remove_dir_all(pdb_p.parent().unwrap());
         let _ = fs::remove_dir_all(sdf_p.parent().unwrap());
     }

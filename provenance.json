@@ -44,6 +44,15 @@
           "rust-engine/src/featurizer.rs": "e004b8a1c43874b2f6ba510815af7fbb056ccb61cfc43338dc15b0198f27dcd8",
           "rust-engine/src/main.rs": "49fe3d06febfa8cc94a4fcd94a3a8d2ebbd47a725ee1215012a7e83a13ce1754"
         }
+      },
+      {
+        "base_commit": "9e9bed945924e1e3fab9335ca8e6772dfefeb152",
+        "authoring_workspace": "AGY apex-affinity-patch-draft",
+        "patch_name": "0002-feat-canonical-aa-ycm-nep.patch",
+        "patch_sha256": "227c0169b8e598d974c9c5306fe85c588e6d033804f5005094ae77aad3959c73",
+        "sha256_by_path": {
+          "rust-engine/src/featurizer.rs": "c1f401198dda0890a888e4927199637a8cd0856ede86b0bfa23b99ea2f99128f"
+        }
       }
     ],
     "canonical_ccd_source": {
