@@ -1,0 +1,52 @@
+{
+  "updated_at_tsi": "2026-12-12T17:24:39+03:00",
+  "default_affinity_selector": "dual_gated_hybrid_v2_cnn_ge_0.50_symmetric_qvina2_and_kite2_pure_boltz2_s_rank",
+  "kite2_resilience": [
+    "per_pose_cnn_protonation_typing_prefilter (validate_pose_molblock)",
+    "graceful_4engine_physical_pool_fallback_on_0_valid_kite2_poses"
+  ],
+  "binaries": [
+    {
+      "platform": "windows_x86_64",
+      "path": "dist/kite-affinity.exe",
+      "bytes": 238641905,
+      "mb_decimal": 238.642,
+      "sha256": "389ab399e346314c444d6d3b5c25ef055b46fae5fb3ca6ece3c43f1ca11055f9"
+    },
+    {
+      "platform": "windows_x86_64",
+      "path": "dist/kite-apex-aff.exe",
+      "bytes": 280494321,
+      "mb_decimal": 280.494,
+      "sha256": "ede5b815f09b4b73b3c9aee1357f65469a9d0d4afd89ad39ecd91127a7c7a1f9"
+    },
+    {
+      "platform": "windows_x86_64",
+      "path": "dist/kite-apex-plus-aff.exe",
+      "bytes": 562080645,
+      "mb_decimal": 562.081,
+      "sha256": "9cb588655b8acfba525cd8fbe9d9fa5ebdc2beefdc85215442cee2871118045f"
+    },
+    {
+      "platform": "linux_x86_64",
+      "path": "dist/linux/kite-affinity",
+      "bytes": 238607985,
+      "mb_decimal": 238.608,
+      "sha256": "f903d609479d2986fa29105170258402da655982635d29fda5fda4485ccc5187"
+    },
+    {
+      "platform": "linux_x86_64",
+      "path": "dist/linux/kite-apex-aff",
+      "bytes": 277114353,
+      "mb_decimal": 277.114,
+      "sha256": "614c714c11babc8cc7505ed1ca6af21430be483c53b5e878c208580392b1410e"
+    },
+    {
+      "platform": "linux_x86_64",
+      "path": "dist/linux/kite-apex-plus-aff",
+      "bytes": 558520773,
+      "mb_decimal": 558.521,
+      "sha256": "b04d4edcdde331cd6d69947eb3f192f2b963a4718c0c6f3bb039d6a480a536de"
+    }
+  ]
+}

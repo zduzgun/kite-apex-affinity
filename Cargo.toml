@@ -1,0 +1,14 @@
+[workspace]
+resolver = "2"
+members = [
+    "crates/kite-affinity-core",
+    "crates/kite-apex-dock-core",
+    "crates/proto1-kite-affinity",
+    "crates/proto2-kite-apex-aff",
+    "crates/proto3-kite-apex-plus-aff",
+]
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 1
