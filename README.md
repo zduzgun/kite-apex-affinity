@@ -14,3 +14,7 @@ Zero-Python, Zero-PyTorch, Zero-RDKit, Zero-`BOLTZ_CACHE` pure-Rust + PTX single
 - **Default `--affinity` Selector (`v2.1.0` Symmetric Dual-Gate):** A single calibrated GNINA pose-plausibility threshold (`CNNscore >= 0.50`) gates both the physical anchor (`qvina2 #1`) and optional generative diffusion poses (`kite2 #1`).
 
 See [`RELEASE-NOTES-V2.1.md`](RELEASE-NOTES-V2.1.md) and [`SHA256SUMS.json`](SHA256SUMS.json) for full verification details and binary checksums.
+
+## Acknowledgments
+
+We thank the [Boltz-2](https://github.com/jwohlwend/boltz) team for releasing their architecture and model weights openly under the MIT License, and the [Boltzina](https://github.com/ohuelab/boltzina) authors for pioneering decoupled fixed-pose affinity rescoring. We also thank the [AutoDock Vina](https://github.com/ccsb-scripps/AutoDock-Vina), [QuickVina 2](https://github.com/QVina/qvina), [GNINA](https://github.com/gnina/gnina), [Meeko](https://github.com/forlilab/Meeko), [RDKit](https://github.com/rdkit/rdkit), [tract](https://github.com/sonos/tract), [ColabFold](https://github.com/sokrypton/ColabFold), [wwPDB](https://www.wwpdb.org), and [ChEMBL](https://www.ebi.ac.uk/chembl/) teams for making their open-source tools, models, and structural databases available to the community, as well as the Barcelona Supercomputing Center (BSC-CNS, MareNostrum 5) and TÜBİTAK ULAKBİM (TRUBA) for high-performance computing resources.
