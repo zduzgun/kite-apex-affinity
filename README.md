@@ -80,3 +80,7 @@ KITE Apex supplied the benchmark poses. Boltz-2 supplies the trained affinity mo
 
 - [Boltz-2, Passaro et al.](https://doi.org/10.1101/2025.06.14.659707)
 - [Boltzina](https://arxiv.org/abs/2508.17555)
+
+## Acknowledgments
+
+We thank the [Boltz-2](https://github.com/jwohlwend/boltz) team for releasing their architecture and model weights openly under the MIT License, and the [Boltzina](https://github.com/ohuelab/boltzina) authors for pioneering decoupled fixed-pose affinity rescoring. We also thank the [wwPDB](https://www.wwpdb.org), [ChEMBL](https://www.ebi.ac.uk/chembl/), [ColabFold](https://github.com/sokrypton/ColabFold), [AutoDock Vina](https://github.com/ccsb-scripps/AutoDock-Vina), [GNINA](https://github.com/gnina/gnina), and [RDKit](https://github.com/rdkit/rdkit) teams for making their structural dictionaries, bioactivity databases, and open-source modeling tools available to the community, as well as the Barcelona Supercomputing Center (BSC-CNS, MareNostrum 5) and TÜBİTAK ULAKBİM (TRUBA) for high-performance computing resources.
