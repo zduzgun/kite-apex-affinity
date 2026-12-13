@@ -1,5 +1,7 @@
 # KITE Apex Affinity
 
+Private source. Only specifically authorized builds qualify for [no-fee academic or paid commercial licensing](PRODUCT-LICENSE.md). KITE3 is excluded from standalone use.
+
 KITE Apex Affinity scores a supplied protein–ligand pose with the two Boltz-2 affinity heads. Use the receptor coordinates and docked ligand coordinates from the same reference frame. A common workflow is to export an Apex Top1 pose and score that geometry with the native command below.
 
 This private development snapshot uses the AGY Phase 3 Rust engine and embedded CUDA PTX. The [source and model manifest](provenance.json) identifies the imported files and the compatible local weight bundles. The [Boltzina/PyTorch reference edition](https://github.com/zduzgun/kite-apex/tree/509c6b902a8c8c5c42aa500f107da43d8c5aeb4a/editions/affinity) provides the benchmark backend and an independently versioned reproduction path.
@@ -74,7 +76,7 @@ The raw Phase 3 and reference paths use different augmentation generators, so an
 
 ## Attribution and data
 
-KITE Apex supplied the benchmark poses. Boltz-2 supplies the trained affinity model. Boltzina supplies the fixed-pose reference implementation. See [third-party attribution](NOTICE.md) for Boltz-2, canonical residue data and dependencies. This source snapshot carries the [Apache-2.0 license](LICENSE) declared by the Rust crate. Store private inputs, CUDA libraries, generated weight bundles and build artifacts separately. [Boltz-2 model and license](https://github.com/jwohlwend/boltz/tree/v2.2.1#license) · [Pinned Boltzina reference](https://github.com/ohuelab/boltzina/tree/227f2e534a23c8bdecf50f5f37af6d81069e84ec)
+KITE Apex supplied the benchmark poses. Boltz-2 supplies the trained affinity model. Boltzina supplies the fixed-pose reference implementation. See [third-party attribution](NOTICE.md) for Boltz-2, canonical residue data and dependencies. See the [private source policy](LICENSE) and [academic and commercial product terms](PRODUCT-LICENSE.md). Earlier grants remain in force. Store private inputs, CUDA libraries, generated weight bundles and build artifacts separately. [Boltz-2 model and license](https://github.com/jwohlwend/boltz/tree/v2.2.1#license) · [Pinned Boltzina reference](https://github.com/ohuelab/boltzina/tree/227f2e534a23c8bdecf50f5f37af6d81069e84ec)
 
 - [Boltz-2, Passaro et al.](https://doi.org/10.1101/2025.06.14.659707)
 - [Boltzina](https://arxiv.org/abs/2508.17555)
