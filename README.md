@@ -16,6 +16,10 @@ Users can:
 
 ![KITE Apex Affinity Workflow and CDK2 Congeneric Potency Ranking vs GNINA 1.3.3](docs/assets/kite_apex_affinity_overview.png)
 
+> **Verify the figure data yourself (`CDK2` · `PDB 1H1Q`, `n = 16` Wang *JACS* 2015 / OpenFE congeneric inhibitors):**  
+> [**Download Self-Contained Verification Package (`cdk2_1h1q_16ligands_verification.zip`, `3.52 MB`)**](examples/cdk2_1h1q_16ligands_verification.zip) · [**Inspect 16-Ligand Table (`cdk2_1h1q_16ligands_summary.csv`)**](examples/cdk2_1h1q_16ligands_summary.csv)  
+> Includes `inputs/receptor_1H1Q.pdb`, `pocket_1H1Q.txt`, `chain_A.a3m.gz` (`20,334` sequences), all `16` blind `RDKit ETKDGv3` query SDFs (`seed 20261201`), raw MareNostrum 5 H100 `affinity_summary.json` / `hybrid_candidates.sdf` (`kite-apex-aff`) and raw `GNINA 1.3.3` `poses.sdf` (`<CNNaffinity>`) outputs, zero-dependency `verify_correlations.py`, and one-command Windows (`.ps1`) / Linux (`.sh`) reproduction scripts (`SHA-256: fd5fa16fcd2f7fe34775c4b2b3943bb1b6709e0754fc9013eefbb7646e69f8d2`).
+
 ---
 
 ## Table of Contents
@@ -328,6 +332,7 @@ kite-apex-affinity/
 ├── cuda/                  # Custom CUDA C++ / PTX 8.7 kernels (sm_80+) for standalone Pairformer inference
 ├── rust-engine/           # Pure-Rust standalone fixed-pose Boltz-2 scorer (boltz2-affinity-rs + canonical_ccd)
 ├── docs/assets/           # Pure-code vector workflow and CDK2 (PDB 1H1Q) vs GNINA 1.3.3 figure (PDF/PNG)
+├── examples/              # Self-contained CDK2 (PDB 1H1Q, n = 16) raw inputs, H100 outputs, and verification ZIP/CSV
 ├── licenses/              # Upstream third-party license texts (Boltz-MIT.txt, Apache-2.0.txt)
 ├── provenance.json        # SHA-256 manifest for standalone source files, patches (0001/0002), and KAFF bundles
 ├── PRODUCT-LICENSE.md     # Academic (no-fee written grant) and commercial product license terms
