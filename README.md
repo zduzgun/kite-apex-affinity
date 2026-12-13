@@ -17,6 +17,16 @@
 
 ---
 
+<p align="center">
+  <img src="docs/assets/p000422_cycles_pocket.png" alt="Human SHBG (PDB 6ULB, case P000422) binding pocket with Apex Top1 steroid pose and 4 polar H-bonds rendered in KITE Studio via Blender 5.3 Cycles" width="49%" />
+  <img src="docs/assets/p000422_workflow_telemetry.png" alt="KITE Apex Affinity P000422 deterministic 2D pocket interaction diagram and RTX 4070 dual-head Boltz-2 telemetry" width="49%" />
+</p>
+<p align="center">
+  <sub><strong>Human sex hormone-binding globulin (SHBG, PDB <code>6ULB</code> &middot; smoke-test case <code>P000422</code>):</strong> Blender 5.3 Cycles raytraced binding pocket via KITE Studio (left, 128 spp + OIDN; emerald Apex Top1 docked pose with <code>TRP A:66</code>, <code>ASP A:65</code>, and <code>HIS A:81</code> phenolic H-bonds) and deterministic Rust <a href="docs/assets/p000422_2d_pocket.svg">2D pocket diagram</a> + native <code>boltz2-affinity-rs</code> dual-head RTX 4070 telemetry (right: <code>ranking_score = +1.1600</code>, <code>P_bind = 0.8482</code>, <code>BF16-Plane</code> vs. <code>Q8_G32</code> <code>|&Delta;| = 0.0010</code>, <code>9.36 ms</code> pure-Rust featurizer).</sub>
+</p>
+
+---
+
 ## Code, Licensing & Product Terms
 
 > [!IMPORTANT]
@@ -197,28 +207,28 @@ Both `score` and `score-batch` report dual regression heads, binder probabilitie
 {
   "case": "P000422",
   "device": "NVIDIA GeForce RTX 4070 Laptop GPU",
-  "n_atoms": 1612,
+  "n_atoms": 1472,
   "n_tokens": 204,
   "n_msa": 1344,
   "payload_mb": 290.842678,
-  "cold_unpack_s": 0.142,
-  "gpu_upload_s": 0.089,
-  "cold_ready_s": 0.231,
-  "featurize_ms": 18.4,
-  "init_stage_s": 0.004,
-  "trunk_plus_heads_s": 0.178,
-  "warm_total_s": 0.182,
-  "warm_end_to_end_s": 0.200,
-  "head1": -1.142,
-  "head2": -1.178,
+  "cold_unpack_s": 0.799,
+  "gpu_upload_s": 0.756,
+  "cold_ready_s": 1.555,
+  "featurize_ms": 9.36,
+  "init_stage_s": 0.116,
+  "trunk_plus_heads_s": 5.297,
+  "warm_total_s": 5.413,
+  "warm_end_to_end_s": 5.422,
+  "head1": -1.03690922,
+  "head2": -1.28306353,
   "affinity_pred_value": -1.15998638,
   "ranking_score": 1.15998638,
-  "prob1": 0.871,
-  "prob2": 0.825,
-  "prob_mean": 0.8482,
-  "weights_vram_mib": 277.37,
-  "engine_peak_vram_mib": 412.50,
-  "device_used_mib": 780.00
+  "prob1": 0.86103052,
+  "prob2": 0.83537662,
+  "prob_mean": 0.84820354,
+  "weights_vram_mib": 720.64,
+  "engine_peak_vram_mib": 1982.45,
+  "device_used_mib": 2177.50
 }
 ```
 
