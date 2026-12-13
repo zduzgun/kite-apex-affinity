@@ -14,7 +14,7 @@ Users can:
 2. **Rescore saved poses from any docking tool (`rescore`):** Keep coordinates from an external pose library (`SDF`, `PDBQT`, `MOL2`, or `PDB`) fixed in the receptor crystal frame and compute `Boltz-2` potency ranking and binder-confidence scores directly.
 3. **Run standalone fixed-pose reference scoring (`rust-engine/`):** Build the pure-Rust and embedded CUDA PTX `8.7` fixed-pose engine (`boltz2-affinity-rs`) on this branch for raw `PDB + SDF + A3M` evaluation (`score` and `score-batch`) with explicit **66-component wwPDB cofactor (`canonical_ccd`)** tokenization and modified-residue normalization (`MSE`, `YCM`, `NEP`).
 
-![KITE Apex Affinity Workflow and 650-Series SP_Bench Validation Overview](docs/assets/kite_apex_affinity_overview.png)
+![KITE Apex Affinity Workflow and CDK2 Congeneric Potency Ranking vs GNINA 1.3.3](docs/assets/kite_apex_affinity_overview.png)
 
 ---
 
@@ -327,7 +327,7 @@ In the separate `17,544`-complex MareNostrum 5 NVIDIA H100 campaign (`12,370` un
 kite-apex-affinity/
 ├── cuda/                  # Custom CUDA C++ / PTX 8.7 kernels (sm_80+) for standalone Pairformer inference
 ├── rust-engine/           # Pure-Rust standalone fixed-pose Boltz-2 scorer (boltz2-affinity-rs + canonical_ccd)
-├── docs/assets/           # Pure-code vector workflow and 650-series SP_Bench overview figure (PDF/PNG)
+├── docs/assets/           # Pure-code vector workflow and CDK2 (PDB 1H1Q) vs GNINA 1.3.3 figure (PDF/PNG)
 ├── licenses/              # Upstream third-party license texts (Boltz-MIT.txt, Apache-2.0.txt)
 ├── provenance.json        # SHA-256 manifest for standalone source files, patches (0001/0002), and KAFF bundles
 ├── PRODUCT-LICENSE.md     # Academic (no-fee written grant) and commercial product license terms
