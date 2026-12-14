@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 //! Case feature loader and Stage 1 (`InputEmbedder`, `RelativePositionEncoder`,
 //! `ContactConditioning`, `token_bonds`, `s_init`, `z_init`) + `AffinityModule` distance
 //! binning/cross-mask preparation.

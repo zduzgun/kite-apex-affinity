@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 //! Auto-generated static periodic-table radii (Rcov, Boltz VdW) and 66 common PDB CCD ion/cofactor templates.
 //! Embedded template coordinates, formal charges, and bond/conformer tables.
 //! Data provenance: generated offline from wwPDB Chemical Component Dictionary (CCD, CC0 1.0)

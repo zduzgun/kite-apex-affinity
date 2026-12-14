@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 //! Full GPU Boltz-2 Fixed-Pose Affinity Inference Engine in Pure Rust + Embedded PTX.
 //! Zero Python, zero PyTorch, zero ONNX Runtime, zero per-layer VRAM allocations.
 

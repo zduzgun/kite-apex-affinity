@@ -1,0 +1,13 @@
+cff-version: 1.2.0
+title: "KITE Apex Affinity: Pure-Rust and CUDA PTX Fixed-Pose Boltz-2 Binding-Affinity Scoring"
+message: "If you use this software or resource in scientific research, please cite it using the metadata below."
+type: software
+version: "0.1.0"
+license: "Apache-2.0"
+repository-code: "https://github.com/zduzgun/kite-apex-affinity"
+abstract: "Zero-Python pure-Rust and embedded CUDA PTX 8.7 engine for fixed-pose Boltz-2 Pairformer binding-affinity scoring with 66-cofactor wwPDB CCD support."
+authors:
+  - family-names: "Düzgün"
+    given-names: "Zekeriya"
+    orcid: "https://orcid.org/0000-0001-6420-6292"
+    affiliation: "Department of Medical Biology, Faculty of Medicine, Giresun University, Giresun, Türkiye"

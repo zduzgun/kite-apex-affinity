@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 //! Pure-Rust Boltz-2 Fixed-Pose Preprocessor (`PDB` + `SDF` + `A3M` -> `CaseInputs`).
 //!
 //! Zero Python, zero RDKit, zero `BOLTZ_CACHE/mols` dependency:

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 //! Clean-room deterministic PRNGs for Boltz-2 conformer selection and
 //! `center_random_augmentation` (uniform Haar SO(3) rotation + N(0, 1) translation).
 //!

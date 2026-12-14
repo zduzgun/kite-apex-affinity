@@ -1,11 +1,12 @@
-# Third-party attribution
+# Third-Party Attribution & Notices
 
-[Private source policy](LICENSE) · [Product terms](PRODUCT-LICENSE.md) · [Historical Apache terms](licenses/Apache-2.0.txt)
+KITE Apex Affinity (`boltz2-affinity-rs`)
+Copyright 2026 Zekeriya Düzgün
 
-The native scorer implements the Boltz-2 fixed-pose inference architecture. The retained development weight bundles derive from the Boltz-2 affinity checkpoint. Boltz publishes its code and weights under the MIT license. [Boltz 2.2.1](https://github.com/jwohlwend/boltz/tree/v2.2.1) · [MIT license text](licenses/Boltz-MIT.txt)
+First-party Rust and CUDA/PTX software in this repository is licensed under the Apache License, Version 2.0 (see LICENSE).
 
-The embedded canonical amino-acid and receptor-component tables use the Boltz-2 template format (MIT) and derive from wwPDB Chemical Component Dictionary definitions (CC0 1.0). [wwPDB Chemical Component Dictionary](https://www.wwpdb.org/data/ccd) · [wwPDB data usage policy](https://www.wwpdb.org/about/usage-policies)
-
-The SP_Bench reference backend uses Boltzina at the revision in the provenance manifest. It is maintained in the original Apex reference edition and has its own MIT license. [Boltzina license at the pinned revision](https://github.com/ohuelab/boltzina/blob/227f2e534a23c8bdecf50f5f37af6d81069e84ec/LICENSE)
-
-Direct Cargo dependencies are flate2, Serde and serde_json under MIT or Apache-2.0, and libloading under ISC. Resolved versions are pinned in the Cargo lockfile. NVIDIA driver and cuBLAS libraries must be provided by the host.
+Third-party model weights, reference methods, chemical dictionaries, and libraries retain their upstream terms:
+- Boltz-2 v2.2.1 architecture and model weights (`boltz2_aff.ckpt` and derived `.kaff`/`.kaff2` weight bundles): MIT License (Copyright (c) 2024-2025 Jeremy Wohlwend, Gabriele Corso, Saro Passaro, et al.; licenses/Boltz-MIT.txt).
+- Boltzina fixed-pose scoring reference backend (commit 227f2e5): MIT License (Furui & Ohue, 2025).
+- wwPDB Chemical Component Dictionary (canonical_aa.rs and 66-entry canonical_ccd.rs): CC0 1.0 Universal (formatted in Boltz-2 MIT template schema).
+- Direct Cargo crates: flate2, serde, serde_json (MIT OR Apache-2.0); libloading (ISC). NVIDIA CUDA Driver and cuBLAS 12 are host-supplied.

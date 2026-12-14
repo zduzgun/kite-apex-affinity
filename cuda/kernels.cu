@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 // Self-contained CUDA C kernels for Pure-Rust Boltz-2 Fixed-Pose Affinity Engine.
 // Compiled offline via libnvrtc.so.12 (--gpu-architecture=compute_80) to portable PTX.
 // Zero external headers required.

@@ -4,12 +4,10 @@
 
 **Pure-Rust + Embedded-PTX Boltz-2 Fixed-Pose Binding-Affinity Scorer (`Zero Python · Zero PyTorch · Zero RDKit`)**
 
-[![Source: Private Source](https://img.shields.io/badge/Source-Private%20Source%20%28All%20Rights%20Reserved%29-b45309.svg)](LICENSE)
-[![Academic: No-Fee Grant](https://img.shields.io/badge/Academic%20R%26D-No--Fee%20Written%20Grant-16a34a.svg)](PRODUCT-LICENSE.md#academic-research-and-teaching)
-[![Commercial: Paid Grant](https://img.shields.io/badge/Commercial-Paid%20Written%20Grant-0b63ce.svg)](PRODUCT-LICENSE.md#commercial-and-enterprise-use)
+[![License: Apache-2.0](https://img.shields.io/badge/License-Apache--2.0-0b63ce.svg)](LICENSE)
 [![Engine: Rust 2021 + CUDA PTX 8.7](https://img.shields.io/badge/Engine-Rust%202021%20%2B%20PTX%208.7%20sm__80%2B-16202e.svg)](rust-engine/Cargo.toml)
 [![Runtime: Zero Python · RDKit](https://img.shields.io/badge/Runtime-Zero%20Python%20%C2%B7%20PyTorch%20%C2%B7%20RDKit-0f766e.svg)](#overview--architecture)
-[![Upstream Model: Boltz-2 v2.2.1 MIT](https://img.shields.io/badge/Upstream%20Model-Boltz--2%20v2.2.1%20%28MIT%29-6d28d9.svg)](NOTICE.md)
+[![Upstream Model: Boltz-2 v2.2.1 MIT](https://img.shields.io/badge/Upstream%20Model-Boltz--2%20v2.2.1%20%28MIT%29-6d28d9.svg)](THIRD_PARTY_NOTICES.md)
 
 [Code & Licensing](#code-licensing--product-terms) · [Architecture](#overview--architecture) · [Quick Start](#quick-start) · [CLI Workflows](#cli-reference--scoring-workflows) · [Output Schema](#output-schema--score-interpretation) · [Cofactors & Augmentation](#cofactors-modified-residues--augmentation) · [Weights & Provenance](#weight-bundles--provenance) · [Evidence](#verification--validation-evidence) · [Attribution](#attribution--acknowledgments)
 
@@ -27,36 +25,29 @@
 
 ---
 
-## Code, Licensing & Product Terms
+## License, Commercial Use, Citation & Trademark
 
-> [!IMPORTANT]
-> **Private Source — All Rights Reserved ([`LICENSE`](LICENSE), Policy v1.0 · Effective 13 December 2026):** Repository access grants **no** permission to use, publish, redistribute, sublicense, or host the private source code, models, or builds, and does not offer the current repository under Apache License 2.0. End-user usage applies strictly to expressly identified executables under a written grant ([`PRODUCT-LICENSE.md`](PRODUCT-LICENSE.md)). **Standalone `KITE3` is excluded** from all product schedules. Valid prior permissions (including historical [`Apache-2.0`](licenses/Apache-2.0.txt) grants for material they cover) and third-party notices ([`NOTICE.md`](NOTICE.md)) remain in force.
+### License
 
-### Code, Model & Product Licensing Matrix
+KITE Apex Affinity (`boltz2-affinity-rs`) is prepared for release under the [Apache License, Version 2.0](LICENSE) (`SPDX-License-Identifier: Apache-2.0`). The license permits academic and commercial use, modification, and redistribution subject to its terms.
 
-| Component / Scope | License / Policy | Usage & Redistribution Rules | Reference |
-| --- | --- | --- | --- |
-| **Repository Source & Native Engine (`boltz2-affinity-rs`)** | Private Source (Policy v1.0) | Closed development source (`All Rights Reserved`); no source access, forks, public builds, or redistribution granted by repo access. | [`LICENSE`](LICENSE) |
-| **Academic Education & Noncommercial Research** | `$0` Written Product Grant (v1.0) | No-fee authorization for named executables at universities and nonprofits (teaching, noncommercial R&D, approved shared clusters, scientific publication with version/settings citation). | [`PRODUCT-LICENSE.md`](PRODUCT-LICENSE.md#academic-research-and-teaching) |
-| **Commercial, Enterprise & Service Use** | Paid Written Commercial Grant | Paid agreement required for company product programs, commercial deliverables, hosted APIs, screening services, or OEM embedding. **Zero downstream drug royalty**; inputs & results remain customer-owned. | [`PRODUCT-LICENSE.md`](PRODUCT-LICENSE.md#commercial-and-enterprise-use) |
-| **Product Schedules & Exclusions** | Express Executable Schedules | Covers only the named product (`KITE Affinity`, `KITE-Aff-Fast`, `KITE-Apex-Aff`, `KITE-Apex+-Aff`). **Standalone `KITE3`**, standalone `KITE Apex`, `KITE2`, and `KITE Studio` are excluded. | [`PRODUCT-LICENSE.md`](PRODUCT-LICENSE.md#product-schedules-and-component-rights) |
-| **Upstream Inference Model & Reference Backend** | MIT License | `Boltz-2 v2.2.1` architecture & `boltz2_aff.ckpt` weights (**MIT**); `Boltzina` fixed-pose SP_Bench reference at commit `227f2e5` (**MIT**). | [`NOTICE.md`](NOTICE.md) · [`Boltz-MIT.txt`](licenses/Boltz-MIT.txt) |
-| **Embedded Receptor & CCD Tables** | MIT + CC0 1.0 | Static amino-acid (`20` + `UNK`) and receptor cofactor/ion (`66` CCDs) tables in Boltz-2 template format (**MIT**) derived from wwPDB CCD (**CC0 1.0**). | [`canonical_aa.rs`](rust-engine/src/canonical_aa.rs) · [`canonical_ccd.rs`](rust-engine/src/canonical_ccd.rs) |
-| **Direct Cargo Graph & Host CUDA** | `MIT` / `Apache-2.0` / `ISC` | Pinned Cargo crates: `flate2` (`1.1`), `serde` (`1.0`), `serde_json` (`1.0`) (`MIT OR Apache-2.0`), `libloading` (`0.9`, `ISC`). **Zero GPL crates.** NVIDIA driver & CUDA 12 cuBLAS are host-provided. | [`Cargo.toml`](rust-engine/Cargo.toml) · [`Cargo.lock`](rust-engine/Cargo.lock) |
+Third-party software, model weights, datasets, and other materials retain their respective upstream licenses. See [`NOTICE`](NOTICE) and [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md) for component-level details.
 
-<details>
-<summary>Named Product Schedules & Component Exclusions (<code>PRODUCT-LICENSE.md</code>)</summary>
+> **Repository Status:** Prepared locally under `Apache-2.0` (`zduzgun/kite-apex-affinity` is currently private pending institutional release confirmation). Upstream `Boltz-2 v2.2.1` weights remain governed by the `MIT` License (`licenses/Boltz-MIT.txt`) and `wwPDB CCD` templates by `CC0 1.0`.
 
-| Product | Scope of a Grant Bearing This Name |
-| --- | --- |
-| `KITE Affinity` | Fixed-pose scoring. External docking tools require their own permissions. |
-| `KITE-Aff-Fast` | Integrated search and affinity scoring. No standalone `KITE3` rights. |
-| `KITE-Apex-Aff` | Integrated Apex docking and affinity scoring for the named build. |
-| `KITE-Apex+-Aff` | Integrated Apex+ docking and affinity scoring for the named build. |
+### Citation
 
-Each grant covers only the named product and does not imply that a binary build is cleared for general distribution. Standalone `KITE3`, standalone `KITE Apex`, `KITE2`, and `KITE Studio` fall outside these schedules. Independently licensed third-party components and valid prior [`Apache-2.0`](licenses/Apache-2.0.txt) grants retain their respective terms.
+If you use KITE Apex Affinity (`boltz2-affinity-rs`) in scientific research, please cite the software release ([`CITATION.cff`](CITATION.cff)) and associated publication as good scientific practice.
 
-</details>
+### Commercial use
+
+Commercial use of the Apache-2.0-licensed software does not require a separate commercial agreement.
+
+Optional enterprise support, custom integrations, and managed deployment services may be offered separately under independent agreements.
+
+### Trademark
+
+The Apache-2.0 software license does not grant rights to use `KITE`, `KITE Studio`, `KITE Apex`, `KITE Affinity`, or `AssayHub` names, logos, or branding beyond reasonable nominative attribution permitted by applicable law and Section 6 of the license. See [`TRADEMARK_POLICY.md`](TRADEMARK_POLICY.md).
 
 ---
 
@@ -88,7 +79,7 @@ flowchart LR
 | [`rust-engine/src/canonical_aa.rs`](rust-engine/src/canonical_aa.rs) · [`canonical_ccd.rs`](rust-engine/src/canonical_ccd.rs) | Embedded 20+`UNK` residue conformers, `RCOV`/`BOLTZ_VDW` radii, and 66 common wwPDB ion/cofactor templates. |
 | [`rust-engine/src/prng.rs`](rust-engine/src/prng.rs) | Clean-room `SplitMix64` + `Xoshiro256**` deterministic PRNG for Haar `SO(3)` rotation and `center_random_augmentation`. |
 | [`cuda/kernels.cu`](cuda/kernels.cu) · [`cuda/kernels.ptx`](cuda/kernels.ptx) | Custom CUDA kernels and precompiled PTX `8.7` (`sm_80`) embedded directly into the Rust binary via `include_str!`. |
-| [`LICENSE`](LICENSE) · [`PRODUCT-LICENSE.md`](PRODUCT-LICENSE.md) · [`NOTICE.md`](NOTICE.md) · [`provenance.json`](provenance.json) | Private source policy, written academic/commercial product terms, third-party attributions, and SHA-256 provenance manifest. |
+| [`LICENSE`](LICENSE) · [`NOTICE`](NOTICE) · [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md) · [`provenance.json`](provenance.json) | Apache-2.0 software license, third-party MIT/CC0 attributions, and SHA-256 provenance manifest. |
 
 </details>
 
@@ -318,7 +309,7 @@ cargo build --release --locked --manifest-path rust-engine/Cargo.toml
 
 ## Attribution & Acknowledgments
 
-**KITE Apex** supplied the benchmark poses, **Boltz-2** supplies the trained affinity model, and **Boltzina** supplies the fixed-pose reference architecture. See [`NOTICE.md`](NOTICE.md) for third-party licenses, [`LICENSE`](LICENSE) for the private source policy, and [`PRODUCT-LICENSE.md`](PRODUCT-LICENSE.md) for academic and paid commercial product terms (earlier valid grants remain in force).
+**KITE Apex** supplied the benchmark poses, **Boltz-2** supplies the trained affinity model, and **Boltzina** supplies the fixed-pose reference architecture. See [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md) and [`NOTICE`](NOTICE) for third-party licenses, [`LICENSE`](LICENSE) for the Apache-2.0 open-source software license (permitting academic and commercial use), and [`TRADEMARK_POLICY.md`](TRADEMARK_POLICY.md) for trademark terms.
 
 - **Boltz-2 Model & Weights (`v2.2.1`, MIT):** [github.com/jwohlwend/boltz](https://github.com/jwohlwend/boltz/tree/v2.2.1#license) · Passaro *et al.*, [`doi:10.1101/2025.06.14.659707`](https://doi.org/10.1101/2025.06.14.659707)
 - **Boltzina Fixed-Pose Reference (MIT):** [Pinned commit `227f2e5`](https://github.com/ohuelab/boltzina/tree/227f2e534a23c8bdecf50f5f37af6d81069e84ec) · [`arXiv:2508.17555`](https://arxiv.org/abs/2508.17555)

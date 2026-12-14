@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 //! Dynamic CUDA Driver (`nvcuda`/`libcuda`) + cuBLAS (`cublas64_12`/`libcublas.so.12`) loader.
 //! Zero build-time CUDA SDK or `nvcc` dependency; compiles with plain `cargo build --release`
 //! on both Windows x86-64 and Linux x86-64.

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 //! Loader and GPU weight materializer for KAFFV001 (FP16 / Q8_G32 / Q6_G32) and
 //! KAFFV002 (BF16 / BF14 / BF13 separated bit-plane compressed bundles), including
 //! self-contained executable trailer (`KITEAFF2`) reading and pre-fused GEMM matrices.

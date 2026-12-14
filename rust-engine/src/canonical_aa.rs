@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 //! Static canonical protein residue templates (20 standard amino acids + UNK).
 //! Data provenance: embedded template coordinates, formal charges, and conformer tables were
 //! generated offline from wwPDB Chemical Component Dictionary (CCD, CC0 1.0) definitions
